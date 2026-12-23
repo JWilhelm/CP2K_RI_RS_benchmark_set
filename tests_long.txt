@@ -1,0 +1,5 @@
+HSE06_GaAs_aug-TZVP_k8
+HSE06_MgO_aug-DZVP_k8
+HSE06_WSe2_aug-TZVP_k6_auto
+RPA_forces_Si_QZ-RPA_k3
+GW_AlN_aug-DZVP_k4
