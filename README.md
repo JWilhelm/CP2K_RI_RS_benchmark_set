@@ -1,4 +1,7 @@
-# RI-RS benchmark set for CP2K pull requests
+# RI-RS benchmark set for hybrid functionals, RPA and GW in CP2K
+
+RI-RS (real-space resolution of the identity) is a method in CP2K for speeding up calculations with hybrid functionals, RPA and GW.
+It approximates products of basis functions by their values at a small number of grid points around each atom.
 
 43 short calculations that show whether a pull request makes the RI-RS code of CP2K slower, needs more memory or changes results.
 They cover Hartree-Fock exchange (HSE06, PBE0, ADMM), GW, evGW0, static COHSEX and RPA; small cells with k-points and large cells
@@ -50,13 +53,16 @@ Pull requests that change the three-centre integrals or their forces should also
   hybrid band structures, wires in GW, long molecular dynamics, builds without SPGLIB, GPUs.
 * The set has not yet been run in one go; each test was run and timed in a separate job. Whether the limit of 1.5 meV for GW is wide enough
   for two different CP2K versions is not known yet.
+* The COHSEX test runs, but the current CP2K master prints a wrong band gap for it (-26 eV; about 8 eV is expected). The cause is being
+  investigated. Until then, this test only shows changes of time, memory and results, not whether the energies are right.
 * An error that is already in the current CP2K master is not found, because two versions are compared.
 
 ## Tests
 
 Measured once with the CP2K version of 23 December 2026 (commit 077fff4928), 24 MPI ranks × 8 OpenMP threads on 192 cores.
 The times are only a guide. Hybrid functionals start from PBE orbitals (`start.inp`, not timed); most of them do exactly 3 SCF steps,
-so CP2K reports there that the SCF is not converged. The time of the COHSEX test was measured with `QP_UPDATE`; the test uses `DIAGONAL`.
+so CP2K reports there that the SCF is not converged.
+The time of the COHSEX test was measured with `QP_UPDATE`; the test uses `DIAGONAL`.
 
 | Test | Basis set | k-points | Atoms | Time (s) |
 |---|---|---|---:|---:|
