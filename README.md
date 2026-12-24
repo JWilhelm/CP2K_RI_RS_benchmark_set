@@ -3,12 +3,16 @@
 RI-RS (real-space resolution of the identity) is a method in CP2K for speeding up calculations with hybrid functionals, RPA and GW.
 It approximates products of basis functions by their values at a small number of grid points around each atom.
 
-43 short calculations that show whether a pull request makes the RI-RS code of CP2K slower, needs more memory or changes results.
-They cover Hartree-Fock exchange (HSE06, PBE0, ADMM), GW, evGW0, static COHSEX and RPA; small cells with k-points and large cells
+55 short calculations that show whether a pull request makes the RI-RS code of CP2K slower, needs more memory or changes results.
+They cover Hartree-Fock exchange (HSE06, PBE0, ωB97X-D, ADMM), GW, evGW0, static COHSEX and RPA; small cells with k-points and large cells
 at the Γ point; energies, forces, stress and a cell optimization; insulators, metals, spin-polarized systems, monolayers and
 molecules; pseudopotentials and all-electron; small and large diffuse basis sets.
 
-The measured times add up to 98 minutes on one node with 192 cores, plus program starts and short PBE calculations.
+The twelve crystals of the tests with `by_Growl` in the name were suggested by [@Growl1234](https://github.com/Growl1234). For quick tests on a PC, see also
+the original calculations: https://github.com/Growl1234/cp2k-hfx-kp-rirs-test.
+
+The measured times of the first 43 tests add up to 98 minutes on one node with 192 cores. The twelve tests `by_Growl` add
+24 minutes on 64 cores. Program starts and short PBE calculations come on top.
 
 ## How to use it
 
@@ -48,9 +52,9 @@ Pull requests that change the three-centre integrals or their forces should also
 
 ## Known gaps
 
-* Not tested: forces of hybrid functionals with a layer that is periodic only in x and y, functionals that mix long-range and short-range
-  exchange (CAM-B3LYP), the automatic choice of `D_LP_COMPUTATION` for HSE06 forces of silicon, real-time BSE with RI-RS,
-  hybrid band structures, wires in GW, long molecular dynamics, builds without SPGLIB, GPUs.
+* Not tested: forces of hybrid functionals with a layer that is periodic only in x and y, the automatic choice of `D_LP_COMPUTATION`
+  for HSE06 forces of silicon, real-time BSE with RI-RS, hybrid band structures, wires in GW, long molecular dynamics, builds without
+  SPGLIB, GPUs.
 * The set has not yet been run in one go; each test was run and timed in a separate job. Whether the limit of 1.5 meV for GW is wide enough
   for two different CP2K versions is not known yet.
 * The COHSEX test runs, but the current CP2K master prints a wrong band gap for it (-26 eV; about 8 eV is expected). The cause is being
@@ -109,6 +113,24 @@ The time of the COHSEX test was measured with `QP_UPDATE`; the test uses `DIAGON
 | RPA_forces_LiH_all-electron_def2-TZVP_k4 | def2-TZVP-split-20 | 4×4×4 | 2 | 120 |
 | RPA_forces_hBN_ccGRB-Q_k12 | ccGRB-Q | 12×12 | 2 | 97 |
 | RPA_forces_polyacetylene_ccGRB-Q_k16 | ccGRB-Q | 16 | 4 | 40 |
+
+Tests with the crystals of Growl1234, all with ADMM (auxiliary basis set admm-dzp), forces and stress. Measured with the same CP2K version, but with
+8 MPI ranks × 8 OpenMP threads on 64 cores of another machine (AMD EPYC 7763), so the times cannot be compared with the table above.
+
+| Test by Growl | Basis set | k-points | Atoms | Time on 64 cores (s) |
+|---|---|---|---:|---:|
+| PBE0_ADMM_C_DZVP_k16_by_Growl_1 | DZVP-MOLOPT-SR-GTH | 16×16×16 | 2 | 61 |
+| PBE0_ADMM_Si_DZVP_k16_by_Growl_2 | DZVP-MOLOPT-SR-GTH | 16×16×16 | 2 | 30 |
+| PBE0_ADMM_Li_metal_TZVP_k16_by_Growl_3 | TZVP-MOLOPT-PBE0-GTH | 16×16×16 | 2 | 49 |
+| PBE0_ADMM_NaCl_TZVP_k8_by_Growl_4 | TZVP-MOLOPT-PBE0-GTH | 8×8×8 | 8 | 55 |
+| wB97X-D_ADMM_CO2_DZVP_k6_by_Growl_5 | DZVP-MOLOPT-SR-GTH | 6×6×6 | 12 | 27 |
+| PBE0_ADMM_CaSO4_DZVP_k5_by_Growl_6 | DZVP-MOLOPT-SR-GTH | 5×5×5 | 18 | 71 |
+| HSE06_ADMM_TiO2_TZVP_k8_by_Growl_7 | TZVP-MOLOPT-PBE0-GTH | 8×8×3 | 12 | 170 |
+| HSE06_ADMM_ZnO_DZVP_k12_by_Growl_8 | DZVP-MOLOPT-SR-GTH | 12×12×8 | 4 | 66 |
+| HSE06_ADMM_NiO_UKS_DZVP_k8_by_Growl_9 | DZVP-MOLOPT-SR-GTH | 8×8×8 | 4 | 100 |
+| HSE06_ADMM_MnO2_UKS_DZVP_k10_by_Growl_10 | DZVP-MOLOPT-SR-GTH | 10×10×8 | 3 | 39 |
+| HSE06_ADMM_NaMnO2_UKS_DZVP_k10_by_Growl_11 | DZVP-MOLOPT-SR-GTH | 10×10×3 | 8 | 147 |
+| HSE06_ADMM_NaLi0.33Mn0.67O2_UKS_TZVP_k4_by_Growl_12 | TZVP-MOLOPT-PBE0-GTH | 4×4×3 | 24 | 640 |
 
 | Long calculation | Basis set | k-points | Atoms | Time (s) |
 |---|---|---|---:|---:|

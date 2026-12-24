@@ -25,8 +25,8 @@ LIMITS = {"energy": 1.0e-6,      # hartree per atom
           "stress": 10.0,        # bar
           "cell": 0.001}         # angstrom, printed with three decimals
 # results that a test must print, by the beginning of its name
-REQUIRED = {"HSE06": ["energy"], "PBE0": ["energy"], "CAM-B3LYP": ["energy"], "RPA": ["energy"], "RPA_forces": ["energy", "force"],
-            "GW": ["energy", "band energy"], "evGW0": ["energy", "band energy"], "COHSEX": ["energy", "band energy"]}
+REQUIRED = {"HSE06": ["energy"], "PBE0": ["energy"], "CAM-B3LYP": ["energy"], "wB97X-D": ["energy", "force"],
+            "RPA": ["energy"], "RPA_forces": ["energy", "force"], "GW": ["energy", "band energy"], "evGW0": ["energy", "band energy"], "COHSEX": ["energy", "band energy"]}
 
 NUMBER = r"(-?\d+\.\d+(?:E[-+]\d+)?)"
 
@@ -123,13 +123,13 @@ def main():
         sys.exit("no tests found")
     total_old = total_new = 0.0
     failed = []
-    print(f"{'test':48s}{'reference':>10s}{'new':>10s}{'change':>9s}{'memory':>9s}  verdict")
+    print(f"{'test':54s}{'reference':>10s}{'new':>10s}{'change':>9s}{'memory':>9s}  verdict")
     for test in tests:
         a, b = ([read_run(f"{f}/{test}") for f in version if os.path.isdir(f"{f}/{test}")] for version in (reference, new))
         missing = [n for n, runs in (("the reference run", a), ("the new run", b)) if not runs or None in runs]
         if missing:
             failed.append(test)
-            print(f"{test:48s}  FAIL: missing or not finished in " + " and ".join(missing))
+            print(f"{test:54s}  FAIL: missing or not finished in " + " and ".join(missing))
             continue
         old, best = fastest(a), fastest(b)
         total_old, total_new = total_old + old["time"], total_new + best["time"]
@@ -137,9 +137,9 @@ def main():
         if fail:
             failed.append(test)
         verdict = "; ".join((["FAIL: " + ", ".join(fail)] if fail else []) + (["warning: " + ", ".join(warn)] if warn else [])) or "ok"
-        print(f"{test:48s}{old['time']:8.1f} s{best['time']:8.1f} s{100 * (best['time'] / old['time'] - 1):+7.1f} %{best['memory'] / 1000:6.0f} GB  {verdict}")
+        print(f"{test:54s}{old['time']:8.1f} s{best['time']:8.1f} s{100 * (best['time'] / old['time'] - 1):+7.1f} %{best['memory'] / 1000:6.0f} GB  {verdict}")
     if total_old:
-        print(f"{'sum':48s}{total_old:8.1f} s{total_new:8.1f} s{100 * (total_new / total_old - 1):+7.1f} %")
+        print(f"{'sum':54s}{total_old:8.1f} s{total_new:8.1f} s{100 * (total_new / total_old - 1):+7.1f} %")
         if slower(total_new, total_old, SET_FAILURE, SET_SECONDS):
             failed.append("sum of all tests")
     print(f"{len(failed)} of {len(tests)} tests failed: {', '.join(failed)}" if failed else f"all {len(tests)} tests that were run passed")

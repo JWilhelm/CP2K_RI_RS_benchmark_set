@@ -40,5 +40,5 @@ for test in $TESTS; do
   timeout $TIME_LIMIT $launch "$CP2K" -i "$HERE/tests/$test/run.inp" -o run.out < /dev/null > run.err 2>&1; code=$?; echo $code > exit_code
   kill $sampler; wait $sampler 2>/dev/null
   rm -f ./*RESTART* ./*.restart ./*.wfn* ./*.kp ./*.Hessian ./*.bak*
-  printf '%-48s exit %3d  %8s s\n' "$test" $code "$(awk '$1 == "CP2K" && NF == 7 {print $7}' run.out 2>/dev/null | tail -1)"
+  printf '%-54s exit %3d  %8s s\n' "$test" $code "$(awk '$1 == "CP2K" && NF == 7 {print $7}' run.out 2>/dev/null | tail -1)"
 done
