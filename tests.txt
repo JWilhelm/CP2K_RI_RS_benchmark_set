@@ -6,6 +6,7 @@ HSE06_Si_aug-DZVP_k4_numeric
 HSE06_Si_aug-DZVP_k4_cell_opt
 HSE06_Si216_aug-DZVP_Gamma
 HSE06_NaCl_aug-DZVP_k8
+HSE06_NaCl_sheared_DZVP_k4
 HSE06_NaCl_aug-DZVP_k8_2_threads
 HSE06_Kr_aug-TZVP_k6
 HSE06_MoS2_aug-DZVP_k9_numeric
@@ -34,9 +35,11 @@ GW_GaAs_aug-DZVP_k6
 GW_WSe2_aug-TZVP_k12
 GW_MoS2_aug-SZV_k16
 GW_ZrO2_aug-SZV_k2
+GW_Al_metal_aug-DZVP_k12
 GW_Al_metal_aug-DZVP_k24
 GW_MgO_all-electron_def2-TZVP_k4
 GW_ZnO_all-electron_def2-TZVP_k4
+GW_MoS2_3x3_aug-SZV_Gamma
 GW_MoS2_4x4_aug-SZV_Gamma
 GW_pentacene_all-electron_aug-cc-pVTZ
 evGW0_Si_aug-DZVP_k9

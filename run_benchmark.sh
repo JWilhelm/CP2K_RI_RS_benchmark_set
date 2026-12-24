@@ -20,7 +20,10 @@ export OMP_PLACES=${OMP_PLACES:-cores} OMP_PROC_BIND=${OMP_PROC_BIND:-close} OMP
 export OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 ulimit -s unlimited 2>/dev/null
 
-available_memory() { awk '/MemAvailable/ {print $2}' /proc/meminfo; }  # kB
+# memory (MB) of the MPI ranks that run CP2K in this folder: private memory of all ranks plus the largest shared part, counted once
+memory_of_calculation() { for p in $(pgrep -u "$UID"); do [ "/proc/$p/cwd" -ef . ] && [ "/proc/$p/exe" -ef "$CP2K" ] && cat "/proc/$p/status"; done 2>/dev/null |
+  awk '/^Name:/ {shared = 0} /^RssAnon:/ {private += $2} /^Rss(File|Shmem):/ {shared += $2; if (shared > most) most = shared}
+       END {printf "%.0f", (private + most) * 1.024 / 1000}'; }
 
 for test in $TESTS; do
   folder=$HERE/results/$RUN/$test
@@ -31,12 +34,12 @@ for test in $TESTS; do
   launch=${LAUNCH//RANKS/$ranks}; launch=${launch//THREADS/$threads}; export OMP_NUM_THREADS=$threads
   # start.inp: PBE orbitals for the hybrid functionals, not part of the measured time
   if [ -e "$HERE/tests/$test/start.inp" ]; then
-    timeout $TIME_LIMIT $launch "$CP2K" -i "$HERE/tests/$test/start.inp" -o start.out < /dev/null > start.err 2>&1
-    if [ $? != 0 ] || ! ls start-RESTART* > /dev/null 2>&1; then echo "$test: start.inp failed, test not run"; echo 1 > exit_code; continue; fi
+    timeout $TIME_LIMIT $launch "$CP2K" -i "$HERE/tests/$test/start.inp" -o start.out < /dev/null > start.err 2>&1; code=$?
+    if [ $code = 0 ] && ! ls start-RESTART* > /dev/null 2>&1; then code=1; fi
+    if [ $code != 0 ]; then echo "$test: start.inp failed (exit code $code, 124 = time limit), test not run"; echo $code > exit_code; continue; fi
   fi
-  before=$(available_memory)
-  ( lowest=$before; while sleep 0.5; do now=$(available_memory); [ "$now" -lt "$lowest" ] && lowest=$now
-      echo $(( (before - lowest) / 1000 )) > node_memory_MB; done ) & sampler=$!
+  ( highest=0; while sleep 1; do now=$(memory_of_calculation)
+      if [ "$now" -gt "$highest" ]; then highest=$now; echo $highest > memory_MB; fi; done ) & sampler=$!
   timeout $TIME_LIMIT $launch "$CP2K" -i "$HERE/tests/$test/run.inp" -o run.out < /dev/null > run.err 2>&1; code=$?; echo $code > exit_code
   kill $sampler; wait $sampler 2>/dev/null
   rm -f ./*RESTART* ./*.restart ./*.wfn* ./*.kp ./*.Hessian ./*.bak*

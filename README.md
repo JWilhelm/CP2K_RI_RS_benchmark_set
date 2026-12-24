@@ -3,7 +3,7 @@
 RI-RS (real-space resolution of the identity) is a method in CP2K for speeding up calculations with hybrid functionals, RPA and GW.
 It approximates products of basis functions by their values at a small number of grid points around each atom.
 
-55 short calculations that show whether a pull request makes the RI-RS code of CP2K slower, needs more memory or changes results.
+58 short calculations that show whether a pull request makes the RI-RS code of CP2K slower, needs more memory or changes results.
 They cover Hartree-Fock exchange (HSE06, PBE0, ωB97X-D, ADMM), GW, evGW0, static COHSEX and RPA; small cells with k-points and large cells
 at the Γ point; energies, forces, stress and a cell optimization; insulators, metals, spin-polarized systems, monolayers and
 molecules; pseudopotentials and all-electron; small and large diffuse basis sets.
@@ -11,7 +11,7 @@ molecules; pseudopotentials and all-electron; small and large diffuse basis sets
 The twelve crystals of the tests with `by_Growl` in the name were suggested by [@Growl1234](https://github.com/Growl1234). For quick tests on a PC, see also
 the original calculations: https://github.com/Growl1234/cp2k-hfx-kp-rirs-test.
 
-The measured times of the first 43 tests add up to 98 minutes on one node with 192 cores. The twelve tests `by_Growl` add
+The measured times of the 43 tests that the set had on 23 December 2026 add up to 98 minutes on one node with 192 cores. The twelve tests `by_Growl` add
 24 minutes on 64 cores. Program starts and short PBE calculations come on top.
 
 ## How to use it
@@ -33,16 +33,57 @@ Only the tests that are relevant for a pull request can be run by adding their n
   raise the time limit with `TIME_LIMIT` (seconds per calculation, default 1200).
 * One run of each version is enough; repeat only the tests that `compare.py` reports.
 
+## Quick tests for daily use
+
+`tests_quick.txt` lists 10 of these tests for frequent checks while you are changing the code. They take about 31 minutes per CP2K version on 16 cores and
+used at most 18 GB of memory in our runs. The idea and part of the list are from [@Stardust0831](https://github.com/Stardust0831).
+
+    export LAYOUT="4 4"
+    ./run_benchmark.sh /path/to/master/cp2k.psmp master_quick $(cat tests_quick.txt)
+    ./run_benchmark.sh /path/to/pull_request/cp2k.psmp pull_request_quick $(cat tests_quick.txt)
+    ./compare.py results/master_quick results/pull_request_quick
+
+| Quick test | What it covers | Time on 16 cores (s) | Memory (GB) |
+|---|---|---:|---:|
+| HSE06_NaCl_sheared_DZVP_k4 | Hartree-Fock exchange without ADMM, analytic integrals, no symmetry; forces and stress | 61 | 3 |
+| PBE0_ADMM_Si_TZVP_k20 | ADMM with many k-points; forces and stress | 105 | 18 |
+| PBE0_ADMM_MgO_aug-TZVP_k12 | ADMM with a large diffuse basis set, analytic integrals; forces and stress | 164 | 13 |
+| HSE06_ADMM_MnO2_UKS_DZVP_k10_by_Growl_10 | ADMM, spin-polarized; forces and stress | 81 | 16 |
+| PBE0_Si_aug-DZVP_k8_energy | three-centre integrals on a real-space grid (numeric), energy | 359 | 10 |
+| GW_MoS2_aug-SZV_k16 | GW of a monolayer with k-points | 189 | 12 |
+| GW_Al_metal_aug-DZVP_k12 | GW of a metal with many k-points | 161 | 9 |
+| GW_MoS2_3x3_aug-SZV_Gamma | GW without k-points | 210 | 6 |
+| RPA_forces_polyacetylene_ccGRB-Q_k16 | RPA with a large basis set; forces | 202 | 9 |
+| RPA_forces_Si_ccGRB-D_k4_numeric | RPA, integrals on a real-space grid (numeric); forces and stress | 357 | 6 |
+
+The times are for 4 MPI ranks × 4 OpenMP threads on AMD EPYC 7763 and the CP2K version of 23 December 2026, without the short PBE calculations before the hybrid functionals.
+
+* **The quick tests do not replace the full set.** Run all of `tests.txt` before you open a pull request.
+* Not covered by the quick tests: all-electron calculations, analytic forces of hybrid functionals with a diffuse basis set and without ADMM, numeric forces
+  of hybrid functionals (the main routine is the same as in `RPA_forces_Si_ccGRB-D_k4_numeric`), hybrid functionals and RPA without k-points, RPA of metals, evGW0,
+  static COHSEX, molecules, cell optimizations, and slowdowns that appear only for large cells or on many cores. The full set has tests for all these calculations.
+* On a node that you share with other jobs, times can vary by more than the limits of `compare.py`: the same CP2K version needed 31 and 39 minutes for the
+  quick tests at different load of our node, and single tests up to 58 % longer. Repeat a test that is reported as slower a few
+  times, with the current CP2K master and your version in turn, before you look for the cause. Every repetition needs its own name:
+  `./compare.py results/master_quick,results/master_quick_2 results/pull_request_quick,results/pull_request_quick_2`.
+  If `compare.py` prints "other algorithm, times not comparable", it names the setting that changed. If your code does not change this setting, the free memory of the node was different:
+  run this test again with both versions.
+
 ## When a test fails
 
 * total time more than 3 % and 1 s longer (warning: 1.5 % and 0.5 s),
 * a routine with more than 5 % of the time takes more than 5 % and 2 s longer,
-* node memory more than 5 % and 2 GB higher,
+* memory of the calculation more than 5 % and 2 GB higher,
 * a result changed: energy 1e-6 hartree per atom, band edges and band gaps 1.5 meV, forces 1e-5 hartree/bohr, stress 10 bar, cell 0.001 Å,
 * a result is missing, the calculation did not finish, or the SCF no longer converges.
 
 The sum of all tests may be at most 1 % and 2 s longer. A faster test does not make up for a slower one.
 Another number of SCF steps or another algorithm gives a warning. All limits are at the top of `compare.py`.
+
+Depending on the CP2K build and the MPI library, two runs of the same version can give slightly different results. The RI-RS grid is optimized, and rounding differences lead to a
+slightly different grid. On one of our two machines all results of repeated runs were the same up to 1e-9 hartree per atom; on the other one (another build, 4 MPI ranks) they differed
+by up to 3e-6 hartree per atom, 7e-5 hartree/bohr and 560 bar. If a result changed only a little, run the reference twice (`results/master,results/master_2`): `compare.py` then allows
+five times the difference between the two reference runs.
 
 ## Long calculations
 
@@ -54,7 +95,8 @@ Pull requests that change the three-centre integrals or their forces should also
 
 * Not tested: forces of hybrid functionals with a layer that is periodic only in x and y, the automatic choice of `D_LP_COMPUTATION`
   for HSE06 forces of silicon, real-time BSE with RI-RS, hybrid band structures, wires in GW, long molecular dynamics, builds without
-  SPGLIB, GPUs.
+  SPGLIB.
+* GPUs: Stardust0831 ran 43 of the tests on four V100 GPUs with a time limit of 1800 s; 26 finished. Outputs and times: https://github.com/Stardust0831/CP2K_RI_RS_benchmark_set_4xV100.
 * The set has not yet been run in one go; each test was run and timed in a separate job. Whether the limit of 1.5 meV for GW is wide enough
   for two different CP2K versions is not known yet.
 * The COHSEX test runs, but the current CP2K master prints a wrong band gap for it (-26 eV; about 8 eV is expected). The cause is being
@@ -67,6 +109,8 @@ Measured once with the CP2K version of 23 December 2026 (commit 077fff4928), 24 
 The times are only a guide. Hybrid functionals start from PBE orbitals (`start.inp`, not timed); most of them do exactly 3 SCF steps,
 so CP2K reports there that the SCF is not converged.
 The time of the COHSEX test was measured with `QP_UPDATE`; the test uses `DIAGONAL`.
+The time of the pentacene test was measured with `EPS_SCF 1.0E-7`; the test uses `1.0E-6`, because rounding noise made the number of SCF steps random (126 to 289 steps
+for the same result).
 
 | Test | Basis set | k-points | Atoms | Time (s) |
 |---|---|---|---:|---:|
@@ -78,6 +122,7 @@ The time of the COHSEX test was measured with `QP_UPDATE`; the test uses `DIAGON
 | HSE06_Si_aug-DZVP_k4_cell_opt | aug-DZVP-MOLOPT-GTH-tier-1 | 4×4×4 | 2 | 262 |
 | HSE06_Si216_aug-DZVP_Gamma | aug-DZVP-MOLOPT-GTH-tier-1 | Γ point | 216 | 54 |
 | HSE06_NaCl_aug-DZVP_k8 | aug-DZVP-MOLOPT-GTH-tier-2 | 8×8×8 | 2 | 79 |
+| HSE06_NaCl_sheared_DZVP_k4 | DZVP-MOLOPT-SR-GTH | 4×4×4 | 2 | see quick tests |
 | HSE06_NaCl_aug-DZVP_k8_2_threads | aug-DZVP-MOLOPT-GTH-tier-2 | 8×8×8 | 2 | 100 |
 | HSE06_Kr_aug-TZVP_k6 | aug-TZVP-MOLOPT-GTH-tier-2 | 6×6×6 | 1 | 229 |
 | HSE06_MoS2_aug-DZVP_k9_numeric | aug-DZVP-MOLOPT-GTH-tier-1 | 9×9×2 | 3 | 38 |
@@ -94,9 +139,11 @@ The time of the COHSEX test was measured with `QP_UPDATE`; the test uses `DIAGON
 | GW_WSe2_aug-TZVP_k12 | aug-TZVP-MOLOPT-GTH-tier-2 | 12×12 | 3 | 168 |
 | GW_MoS2_aug-SZV_k16 | aug-SZV-MOLOPT-GTH-tier-2 | 16×16 | 3 | 23 |
 | GW_ZrO2_aug-SZV_k2 | aug-SZV-MOLOPT-GTH-tier-2 | 2×2×2 | 12 | 326 |
+| GW_Al_metal_aug-DZVP_k12 | aug-DZVP-MOLOPT-GTH-tier-2 | 12×12×12 | 1 | 19 |
 | GW_Al_metal_aug-DZVP_k24 | aug-DZVP-MOLOPT-GTH-tier-2 | 24×24×24 | 1 | 73 |
 | GW_MgO_all-electron_def2-TZVP_k4 | def2-TZVP-split-20 | 4×4×4 | 2 | 86 |
 | GW_ZnO_all-electron_def2-TZVP_k4 | def2-TZVP-split-20 | 4×4×4 | 2 | 71 |
+| GW_MoS2_3x3_aug-SZV_Gamma | aug-SZV-MOLOPT-GTH-tier-2 | Γ point | 27 | see quick tests |
 | GW_MoS2_4x4_aug-SZV_Gamma | aug-SZV-MOLOPT-GTH-tier-2 | Γ point | 48 | 44 |
 | GW_pentacene_all-electron_aug-cc-pVTZ | aug-cc-pVTZ | molecule | 36 | 163 |
 | evGW0_Si_aug-DZVP_k9 | aug-DZVP-MOLOPT-GTH-tier-1 | 9×9×9 | 2 | 72 |

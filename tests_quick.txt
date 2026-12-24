@@ -1,0 +1,10 @@
+HSE06_NaCl_sheared_DZVP_k4
+PBE0_ADMM_Si_TZVP_k20
+PBE0_ADMM_MgO_aug-TZVP_k12
+HSE06_ADMM_MnO2_UKS_DZVP_k10_by_Growl_10
+PBE0_Si_aug-DZVP_k8_energy
+GW_MoS2_aug-SZV_k16
+GW_Al_metal_aug-DZVP_k12
+GW_MoS2_3x3_aug-SZV_Gamma
+RPA_forces_polyacetylene_ccGRB-Q_k16
+RPA_forces_Si_ccGRB-D_k4_numeric
