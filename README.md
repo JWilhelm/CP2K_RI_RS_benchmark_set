@@ -81,7 +81,7 @@ The sum of all tests may be at most 1 % and 2 s longer. A faster test does not m
 Another number of SCF steps or another algorithm gives a warning. All limits are at the top of `compare.py`.
 
 Depending on the CP2K build and the MPI library, two runs of the same version can give slightly different results. The RI-RS grid is optimized, and rounding differences lead to a
-slightly different grid. On one of our two machines all results of repeated runs were the same up to 1e-9 hartree per atom; on the other one (another build, 4 MPI ranks) they differed
+slightly different grid. On one of our two machines almost all energies of repeated runs were the same up to 1e-9 hartree per atom; on the other one (another build, 4 MPI ranks) they differed
 by up to 3e-6 hartree per atom, 7e-5 hartree/bohr and 560 bar. If a result changed only a little, run the reference twice (`results/master,results/master_2`): `compare.py` then allows
 five times the difference between the two reference runs.
 
@@ -111,6 +111,9 @@ so CP2K reports there that the SCF is not converged.
 The time of the COHSEX test was measured with `QP_UPDATE`; the test uses `DIAGONAL`.
 The time of the pentacene test was measured with `EPS_SCF 1.0E-7`; the test uses `1.0E-6`, because rounding noise made the number of SCF steps random (126 to 289 steps
 for the same result).
+The polyacetylene test sets `LMAX 5` in `&AUTO_RI`. Without it, CP2K takes RI functions up to l = 6 for carbon if libint of the build allows it. With them, the grid of this
+test (`RS_AO_RATIO 16`) and the default `REGULARIZATION_RI`, the RPA correlation energy was wrong (-0.63 to -0.73 instead of -0.55 hartree), and two runs of the same CP2K version differed by up to 5 meV.
+With `LMAX 5` it is -0.5544 hartree with both of our builds, and repeated runs agree to 5e-7 hartree per atom.
 
 | Test | Basis set | k-points | Atoms | Time (s) |
 |---|---|---|---:|---:|

@@ -57,6 +57,7 @@
           NUM_TIME_FREQ_POINTS 10
           &RI_RS
             &AUTO_RI
+              LMAX 5
               RI_AO_RATIO 4
             &END AUTO_RI
             &GRID_OPTIMIZATION
