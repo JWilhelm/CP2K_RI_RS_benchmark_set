@@ -74,7 +74,7 @@ The times are for 4 MPI ranks × 4 OpenMP threads on AMD EPYC 7763 and the CP2K 
 `tests_tddft.txt` lists three tests that calculate excitation energies with time-dependent density functional theory (TDDFT) and the iterative Davidson solver. They solve the full
 TDDFT equations, without the Tamm-Dancoff approximation (`TAMM_DANCOFF .FALSE.` in the section `&TDDFPT`). RI-RS is used for the exact exchange.
 
-Both versions of CP2K that are compared need the keyword `TAMM_DANCOFF` and RI-RS exchange in TDDFT. The CP2K master of 29 December 2026 does not have them yet; the link to the pull request will be added here.
+Both versions of CP2K that are compared need the keyword `TAMM_DANCOFF` and RI-RS exchange in TDDFT. The CP2K master of 29 December 2026 does not have them yet; they come with pull request https://github.com/cp2k/cp2k/pull/7540.
 
     ./run_benchmark.sh /path/to/reference/cp2k.psmp reference_tddft $(cat tests_tddft.txt)
     ./run_benchmark.sh /path/to/pull_request/cp2k.psmp pull_request_tddft $(cat tests_tddft.txt)
