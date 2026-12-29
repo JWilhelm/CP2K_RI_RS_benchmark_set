@@ -3,16 +3,16 @@
 RI-RS (real-space resolution of the identity) is a method in CP2K for speeding up calculations with hybrid functionals, RPA and GW.
 It approximates products of basis functions by their values at a small number of grid points around each atom.
 
-74 short calculations that show whether a pull request makes the RI-RS code of CP2K slower, needs more memory or changes results.
-They cover Hartree-Fock exchange (HSE06, PBE0, ωB97X-D, ADMM), GW, evGW0, static COHSEX and RPA; small cells with k-points and large cells
-at the Γ point; energies, forces, stress and a cell optimization; insulators, metals, spin-polarized systems, monolayers and
+87 short calculations that show whether a pull request makes the RI-RS code of CP2K slower, needs more memory or changes results.
+They cover Hartree-Fock exchange (HSE06, PBE0, ωB97X-D, ADMM), GW, evGW0, static COHSEX, RPA and the Bethe-Salpeter equation; small cells with k-points and large cells
+at the Γ point; energies, band structures, forces, stress, a cell optimization and molecular dynamics; insulators, metals, spin-polarized systems, monolayers, a chain and
 molecules; pseudopotentials and all-electron; small and large diffuse basis sets.
 
 The twelve crystals of the tests with `by_Growl` in the name were suggested by [@Growl1234](https://github.com/Growl1234). For quick tests on a PC, see also
 the original calculations: https://github.com/Growl1234/cp2k-hfx-kp-rirs-test.
 
 The measured times of the 43 tests that the set had on 23 December 2026 add up to 98 minutes on one node with 192 cores. The twelve tests `by_Growl` add
-24 minutes on 64 cores, and the 16 tests with other k-meshes 59 minutes on 16 cores. Program starts and short PBE calculations come on top.
+24 minutes on 64 cores, the 16 tests with other k-meshes 59 minutes on 16 cores, and the 13 tests of the table before the long calculations 28 minutes on 16 cores. Program starts and short PBE calculations come on top.
 
 ## How to use it
 
@@ -94,7 +94,7 @@ Times and memory were measured with 4 MPI ranks × 4 OpenMP threads (`LAYOUT="4 
 * total time more than 3 % and 1 s longer (warning: 1.5 % and 0.5 s),
 * a routine with more than 5 % of the time takes more than 5 % and 2 s longer,
 * memory of the calculation more than 5 % and 2 GB higher,
-* a result changed: energy 1e-6 hartree per atom, band edges and band gaps 1.5 meV, excitation energies 1 meV, forces 1e-5 hartree/bohr, stress 10 bar, cell 0.001 Å,
+* a result changed: energy 1e-6 hartree per atom, band energies, band edges and band gaps 1.5 meV, excitation energies 1 meV, forces 1e-5 hartree/bohr, stress 10 bar, cell 0.001 Å,
 * a result is missing, the calculation did not finish, or the SCF no longer converges.
 
 The sum of all tests may be at most 1 % and 2 s longer. A faster test does not make up for a slower one.
@@ -123,9 +123,10 @@ the tests above. In short: G₀W₀ band gaps of Si and MgO converge faster on m
 
 ## Known gaps
 
-* Not tested: forces of hybrid functionals with a layer that is periodic only in x and y, the automatic choice of `D_LP_COMPUTATION`
-  for HSE06 forces of silicon, real-time BSE with RI-RS, hybrid band structures, wires in GW, long molecular dynamics, builds without
-  SPGLIB.
+* Not tested: stress of hybrid functionals for monolayers, the Bethe-Salpeter equation for crystals, long molecular dynamics, builds without SPGLIB. GW with k-points for systems that are
+  periodic in one direction is not available in CP2K; the test for polyacetylene uses the Γ point.
+* GW with k-points after a calculation with a hybrid functional and RI-RS (e.g. G₀W₀<span>@</span>PBE0) stops with a segmentation fault in the CP2K master of 29 December 2026. The open pull request
+  https://github.com/cp2k/cp2k/pull/7479 fixes this; a test follows when it is merged.
 * GPUs: Stardust0831 ran 43 of the tests on four V100 GPUs with a time limit of 1800 s; 26 finished. Outputs and times: https://github.com/Stardust0831/CP2K_RI_RS_benchmark_set_4xV100.
 * The set has not yet been run in one go; each test was run and timed in a separate job. Whether the limit of 1.5 meV for GW is wide enough
   for two different CP2K versions is not known yet.
@@ -233,6 +234,26 @@ node, so the times are only a guide and cannot be compared with the tables above
 | PBE0_ADMM_MgO_aug-TZVP_k12_GAMMA_CENTERED | aug-TZVP-MOLOPT-GTH-tier-2 | 12×12×12 | 2 | 79 | 15 |
 | HSE06_ADMM_ZnO_DZVP_k9 | DZVP-MOLOPT-SR-GTH | 9×9×5 | 4 | 69 | 20 |
 | HSE06_ADMM_ZnO_DZVP_k12_GAMMA_CENTERED | DZVP-MOLOPT-SR-GTH | 12×12×8 | 4 | 80 | 27 |
+
+Further tests, measured in the same way as the table before. In the tests for
+forces of monolayers and in `HSE06_ADMM_MD_NaCl_DZVP_k4` one atom is displaced, so that the forces are not zero by symmetry. The Bethe-Salpeter tests use the linearized real-time equation of CP2K
+with G₀W₀<span>@</span>PBE energies and print the excitation energies of benzene. `compare.py` compares the 20 lowest ones: two runs of the same CP2K version agreed for them, while energies above 10 eV differed by up to 55 meV.
+
+| Test | What it covers | Basis set | k-points | Atoms | Time on 16 cores (s) | Memory (GB) |
+|---|---|---|---|---:|---:|---:|
+| HSE06_forces_hBN_layer_aug-DZVP_k12 | forces of a monolayer | aug-DZVP-MOLOPT-GTH-tier-1 | 12×12 | 2 | 149 | 4 |
+| HSE06_forces_MoS2_layer_aug-DZVP_k6 | forces of a monolayer | aug-DZVP-MOLOPT-GTH-tier-1 | 6×6 | 3 | 371 | 6 |
+| PBE0_ADMM_forces_hBN_layer_TZVP_k30 | forces of a monolayer, ADMM | TZVP-MOLOPT-PBE0-GTH, admm-dzp | 30×30 | 2 | 14 | 4 |
+| HSE06_ADMM_forces_MoS2_layer_TZVP_k18 | forces of a monolayer, ADMM | TZVP-MOLOPT-PBE0-GTH, admm-dzp | 18×18 | 3 | 30 | 6 |
+| HSE06_forces_Si_aug-DZVP_k5_auto | forces and stress, `D_LP_COMPUTATION` chosen by CP2K | aug-DZVP-MOLOPT-GTH-tier-1 | 5×5×5 | 2 | 273 | 8 |
+| HSE06_bands_Si_aug-DZVP_k6 | band structure | aug-DZVP-MOLOPT-GTH-tier-2 | 6×6×6 | 2 | 179 | 9 |
+| HSE06_ADMM_bands_GaAs_TZVP_k8 | band structure, ADMM | TZVP-MOLOPT-PBE0-GTH, admm-dzp | 8×8×8 | 2 | 34 | 5 |
+| HSE06_ADMM_bands_MoS2_layer_TZVP_k12 | band structure of a monolayer, ADMM | TZVP-MOLOPT-PBE0-GTH, admm-dzp | 12×12 | 3 | 16 | 4 |
+| HSE06_ADMM_MD_NaCl_DZVP_k4 | molecular dynamics, 5 steps, ADMM | DZVP-MOLOPT-PBE0-GTH, admm-dzp | 4×4×4 | 2 | 134 | 5 |
+| GW_polyacetylene_8x_aug-DZVP_Gamma | GW of a chain that is periodic in one direction | aug-DZVP-MOLOPT-GTH-tier-2 | Γ point | 32 | 65 | 14 |
+| GW_NiO_UKS_DZVP_k4 | GW, spin-polarized (antiferromagnetic) | DZVP-MOLOPT-SR-GTH | 4×4×4 | 4 | 260 | 8 |
+| RTBSE_benzene_TDA_aug-DZVP | excitation energies from the Bethe-Salpeter equation, Tamm-Dancoff approximation | aug-DZVP-MOLOPT-GTH-tier-2 | molecule | 12 | 70 | 7 |
+| RTBSE_benzene_aug-DZVP | the same without the Tamm-Dancoff approximation | aug-DZVP-MOLOPT-GTH-tier-2 | molecule | 12 | 96 | 7 |
 
 | Long calculation | Basis set | k-points | Atoms | Time (s) |
 |---|---|---|---:|---:|

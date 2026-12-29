@@ -22,13 +22,14 @@ MEMORY_FAILURE, MEMORY_MB = 0.05, 2000.0
 # largest allowed change of the results
 LIMITS = {"energy": 1.0e-6,      # hartree per atom
           "band energy": 0.0015,  # eV, printed with three decimals: band edges and gaps of SCF, Hartree-Fock and GW
-          "excitation energy": 0.001,  # eV, printed with five decimals: TDDFT
+          "excitation energy": 0.001,  # eV, printed with four or five decimals: TDDFT, Bethe-Salpeter equation
           "force": 1.0e-5,       # hartree/bohr
           "stress": 10.0,        # bar
           "cell": 0.001}         # angstrom, printed with three decimals
+EXCITATIONS = 20  # number of lowest excitation energies of the Bethe-Salpeter equation that are compared; higher ones differ between runs of the same version
 SCATTER_FACTOR = 5  # a change may also be this many times larger than the differences between repetitions of the reference run
 # results that a calculation must print if its input contains this line
-REQUIRED = {"energy": r"RUN_TYPE", "band energy": r"&GW", "excitation energy": r"&TDDFPT", "force": r"RUN_TYPE (?:ENERGY_FORCE|CELL_OPT)", "stress": r"STRESS_TENSOR ANALYTICAL"}
+REQUIRED = {"energy": r"RUN_TYPE", "band energy": r"&(?:GW|BAND_STRUCTURE)", "excitation energy": r"&(?:TDDFPT|RTBSE)", "force": r"RUN_TYPE (?:ENERGY_FORCE|CELL_OPT)", "stress": r"STRESS_TENSOR ANALYTICAL"}
 
 NUMBER = r"(-?\d+\.\d+(?:E[-+]\d+)?)"
 
@@ -62,8 +63,10 @@ def read_run(folder):
                                 r"|^ (GW .*?): (.*(?:split over|one group of|k group).*)$", text, flags=re.M),
         "scf": re.findall(r"(?:SCF|TDDFPT) run (?:did )?(NOT converge|converged in +\d+ (?:steps|iteration))", text),
         "energy": [float(e) / int(atoms.group(1)) for e in energies] if atoms else [],
-        "band energy": numbers(re.findall(r"^ .*(?:maximum|minimum|gap|HOMO|LUMO) \(eV\): +(\S+)$", text, flags=re.M)),
-        "excitation energy": numbers(re.findall(r"^ TDDFPT\| +\d+ +(\d+\.\d+) +\S+ +\S+ +\S+ +\S+$", text, flags=re.M)),
+        "band energy": numbers(re.findall(r"^ .*(?:maximum|minimum|gap|HOMO|LUMO) \(eV\): +(\S+)$", text, flags=re.M)
+                               + re.findall(r"^ {6,8}\d+ +(-?\d+\.\d{8}) +\d\.\d{8}$", text, flags=re.M)),  # &BAND_STRUCTURE: index, energy, occupation
+        "excitation energy": numbers(re.findall(r"^ TDDFPT\| +\d+ +(\d+\.\d+) +\S+ +\S+ +\S+ +\S+$", text, flags=re.M)
+                                     + re.findall(r"^ RTBSE\| +\d+ +(\d+\.\d+)$", text, flags=re.M)[:EXCITATIONS]),
         "force": numbers(re.findall(r"^ FORCES\| +\d+ +(\S+ +\S+ +\S+)", text, flags=re.M)),
         "stress": numbers(tensors),
         "cell": numbers(re.findall(r"^ CELL\| Vector [abc] \[angstrom\]:(.*?)\|", text, flags=re.M)),
