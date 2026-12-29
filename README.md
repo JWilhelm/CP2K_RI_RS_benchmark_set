@@ -3,7 +3,7 @@
 RI-RS (real-space resolution of the identity) is a method in CP2K for speeding up calculations with hybrid functionals, RPA and GW.
 It approximates products of basis functions by their values at a small number of grid points around each atom.
 
-58 short calculations that show whether a pull request makes the RI-RS code of CP2K slower, needs more memory or changes results.
+74 short calculations that show whether a pull request makes the RI-RS code of CP2K slower, needs more memory or changes results.
 They cover Hartree-Fock exchange (HSE06, PBE0, ωB97X-D, ADMM), GW, evGW0, static COHSEX and RPA; small cells with k-points and large cells
 at the Γ point; energies, forces, stress and a cell optimization; insulators, metals, spin-polarized systems, monolayers and
 molecules; pseudopotentials and all-electron; small and large diffuse basis sets.
@@ -12,7 +12,7 @@ The twelve crystals of the tests with `by_Growl` in the name were suggested by [
 the original calculations: https://github.com/Growl1234/cp2k-hfx-kp-rirs-test.
 
 The measured times of the 43 tests that the set had on 23 December 2026 add up to 98 minutes on one node with 192 cores. The twelve tests `by_Growl` add
-24 minutes on 64 cores. Program starts and short PBE calculations come on top.
+24 minutes on 64 cores, and the 16 tests with other k-meshes 59 minutes on 16 cores. Program starts and short PBE calculations come on top.
 
 ## How to use it
 
@@ -111,6 +111,16 @@ Pull requests that change the three-centre integrals or their forces should also
 
     TIME_LIMIT=14400 ./run_benchmark.sh /path/to/cp2k.psmp master_long $(cat tests_long.txt)
 
+## Odd, even and Γ-centred k-meshes
+
+Most tests use even k-meshes without `GAMMA_CENTERED`; these meshes do not contain the Γ point. The code treats odd meshes and even meshes with `GAMMA_CENTERED` differently in some places,
+so 16 tests repeat calculations of the set on such meshes (names with `k7`, `k9`, ... or `GAMMA_CENTERED`). They were suggested by [@he-zilong](https://github.com/he-zilong).
+
+How fast band gaps and energies converge on the three kinds of meshes is shown in [`k_mesh_convergence`](k_mesh_convergence) for Si, MgO, Al and an hBN monolayer. These calculations are not part of
+the tests above. In short: G₀W₀ band gaps of Si and MgO converge faster on meshes that contain Γ; RPA correlation energies of the crystals are better on coarse even meshes without Γ.
+
+[![G0W0 band gap of Si and MgO at the Gamma point against the k-mesh](k_mesh_convergence/g0w0_gap_at_gamma.png)](k_mesh_convergence)
+
 ## Known gaps
 
 * Not tested: forces of hybrid functionals with a layer that is periodic only in x and y, the automatic choice of `D_LP_COMPUTATION`
@@ -201,6 +211,28 @@ Tests with the crystals of Growl1234, all with ADMM (auxiliary basis set admm-dz
 | HSE06_ADMM_MnO2_UKS_DZVP_k10_by_Growl_10 | DZVP-MOLOPT-SR-GTH | 10×10×8 | 3 | 39 |
 | HSE06_ADMM_NaMnO2_UKS_DZVP_k10_by_Growl_11 | DZVP-MOLOPT-SR-GTH | 10×10×3 | 8 | 147 |
 | HSE06_ADMM_NaLi0.33Mn0.67O2_UKS_TZVP_k4_by_Growl_12 | TZVP-MOLOPT-PBE0-GTH | 4×4×3 | 24 | 640 |
+
+Tests with odd k-meshes and with even k-meshes and `GAMMA_CENTERED`. Measured with the CP2K master of 29 December 2026 with 4 MPI ranks × 4 OpenMP threads on a shared
+node, so the times are only a guide and cannot be compared with the tables above.
+
+| Test | Basis set | k-points | Atoms | Time on 16 cores (s) | Memory (GB) |
+|---|---|---|---:|---:|---:|
+| GW_Si_aug-DZVP_k7 | aug-DZVP-MOLOPT-GTH-tier-2 | 7×7×7 | 2 | 131 | 9 |
+| GW_Si_aug-DZVP_k8_GAMMA_CENTERED | aug-DZVP-MOLOPT-GTH-tier-2 | 8×8×8 | 2 | 160 | 12 |
+| GW_MoS2_aug-SZV_k9 | aug-SZV-MOLOPT-GTH-tier-2 | 9×9 | 3 | 55 | 6 |
+| GW_MoS2_aug-SZV_k16_GAMMA_CENTERED | aug-SZV-MOLOPT-GTH-tier-2 | 16×16 | 3 | 107 | 12 |
+| GW_Al_metal_aug-DZVP_k13 | aug-DZVP-MOLOPT-GTH-tier-2 | 13×13×13 | 1 | 107 | 12 |
+| GW_Al_metal_aug-DZVP_k12_GAMMA_CENTERED | aug-DZVP-MOLOPT-GTH-tier-2 | 12×12×12 | 1 | 90 | 11 |
+| RPA_Si_ccGRB-Q_k7 | ccGRB-Q | 7×7×7 | 2 | 385 | 21 |
+| RPA_Si_ccGRB-Q_k8_GAMMA_CENTERED | ccGRB-Q | 8×8×8 | 2 | 392 | 24 |
+| RPA_forces_Si_ccGRB-T_k5 | ccGRB-T | 5×5×5 | 2 | 471 | 27 |
+| RPA_forces_Si_ccGRB-T_k6_GAMMA_CENTERED | ccGRB-T | 6×6×6 | 2 | 471 | 29 |
+| RPA_forces_hBN_ccGRB-Q_k9 | ccGRB-Q | 9×9 | 2 | 424 | 19 |
+| RPA_forces_hBN_ccGRB-Q_k12_GAMMA_CENTERED | ccGRB-Q | 12×12 | 2 | 427 | 25 |
+| PBE0_ADMM_MgO_aug-TZVP_k11 | aug-TZVP-MOLOPT-GTH-tier-2 | 11×11×11 | 2 | 72 | 13 |
+| PBE0_ADMM_MgO_aug-TZVP_k12_GAMMA_CENTERED | aug-TZVP-MOLOPT-GTH-tier-2 | 12×12×12 | 2 | 79 | 15 |
+| HSE06_ADMM_ZnO_DZVP_k9 | DZVP-MOLOPT-SR-GTH | 9×9×5 | 4 | 69 | 20 |
+| HSE06_ADMM_ZnO_DZVP_k12_GAMMA_CENTERED | DZVP-MOLOPT-SR-GTH | 12×12×8 | 4 | 80 | 27 |
 
 | Long calculation | Basis set | k-points | Atoms | Time (s) |
 |---|---|---|---:|---:|
