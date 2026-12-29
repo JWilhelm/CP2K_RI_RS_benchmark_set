@@ -69,12 +69,32 @@ The times are for 4 MPI ranks × 4 OpenMP threads on AMD EPYC 7763 and the CP2K 
   If `compare.py` prints "other algorithm, times not comparable", it names the setting that changed. If your code does not change this setting, the free memory of the node was different:
   run this test again with both versions.
 
+## TDDFT tests
+
+`tests_tddft.txt` lists three tests that calculate excitation energies with time-dependent density functional theory (TDDFT) and the iterative Davidson solver. They solve the full
+TDDFT equations, without the Tamm-Dancoff approximation (`TAMM_DANCOFF .FALSE.` in the section `&TDDFPT`). RI-RS is used for the exact exchange.
+
+Both versions of CP2K that are compared need the keyword `TAMM_DANCOFF` and RI-RS exchange in TDDFT. The CP2K master of 29 December 2026 does not have them yet; the link to the pull request will be added here.
+
+    ./run_benchmark.sh /path/to/reference/cp2k.psmp reference_tddft $(cat tests_tddft.txt)
+    ./run_benchmark.sh /path/to/pull_request/cp2k.psmp pull_request_tddft $(cat tests_tddft.txt)
+    ./compare.py results/reference_tddft results/pull_request_tddft
+
+| TDDFT test | What it covers | Basis set | Atoms | Excitations | Time on 16 cores (s) | Memory of all ranks (GB) |
+|---|---|---|---:|---:|---:|---:|
+| TDDFT_PBE0_rubrene_TZVP | molecule | TZVP-MOLOPT-PBE0-GTH | 70 | 10 | 512 | 14 |
+| TDDFT_PBE0_rubrene_cation_UKS_TZVP | spin-polarized molecule | TZVP-MOLOPT-PBE0-GTH | 70 | 10 | 923 | 18 |
+| TDDFT_HSE06_ADMM_H2O64_TZVP_Gamma | periodic cell at the Γ point, auxiliary density matrix method (ADMM) | TZVP-MOLOPT-PBE0-GTH | 192 | 4 | 334 | 18 |
+
+Times and memory were measured with 4 MPI ranks × 4 OpenMP threads (`LAYOUT="4 4"`) on a shared node, so they are only a guide.
+`compare.py` reports a failure if an excitation energy changes by more than 1 meV or if the Davidson solver no longer converges.
+
 ## When a test fails
 
 * total time more than 3 % and 1 s longer (warning: 1.5 % and 0.5 s),
 * a routine with more than 5 % of the time takes more than 5 % and 2 s longer,
 * memory of the calculation more than 5 % and 2 GB higher,
-* a result changed: energy 1e-6 hartree per atom, band edges and band gaps 1.5 meV, forces 1e-5 hartree/bohr, stress 10 bar, cell 0.001 Å,
+* a result changed: energy 1e-6 hartree per atom, band edges and band gaps 1.5 meV, excitation energies 1 meV, forces 1e-5 hartree/bohr, stress 10 bar, cell 0.001 Å,
 * a result is missing, the calculation did not finish, or the SCF no longer converges.
 
 The sum of all tests may be at most 1 % and 2 s longer. A faster test does not make up for a slower one.

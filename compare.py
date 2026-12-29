@@ -22,12 +22,13 @@ MEMORY_FAILURE, MEMORY_MB = 0.05, 2000.0
 # largest allowed change of the results
 LIMITS = {"energy": 1.0e-6,      # hartree per atom
           "band energy": 0.0015,  # eV, printed with three decimals: band edges and gaps of SCF, Hartree-Fock and GW
+          "excitation energy": 0.001,  # eV, printed with five decimals: TDDFT
           "force": 1.0e-5,       # hartree/bohr
           "stress": 10.0,        # bar
           "cell": 0.001}         # angstrom, printed with three decimals
 SCATTER_FACTOR = 5  # a change may also be this many times larger than the differences between repetitions of the reference run
 # results that a calculation must print if its input contains this line
-REQUIRED = {"energy": r"RUN_TYPE", "band energy": r"&GW", "force": r"RUN_TYPE (?:ENERGY_FORCE|CELL_OPT)", "stress": r"STRESS_TENSOR ANALYTICAL"}
+REQUIRED = {"energy": r"RUN_TYPE", "band energy": r"&GW", "excitation energy": r"&TDDFPT", "force": r"RUN_TYPE (?:ENERGY_FORCE|CELL_OPT)", "stress": r"STRESS_TENSOR ANALYTICAL"}
 
 NUMBER = r"(-?\d+\.\d+(?:E[-+]\d+)?)"
 
@@ -59,9 +60,10 @@ def read_run(folder):
                                 r"|d_lP analytic space-group operations|d_lP derivative space-group operations|d_lP analytic ranks per group"
                                 r"|d_lP memory group size|d_lP independent integration groups|RI_RS\| HFX batches of grid columns)\S*.*?) +(\S+)$"
                                 r"|^ (GW .*?): (.*(?:split over|one group of|k group).*)$", text, flags=re.M),
-        "scf": re.findall(r"SCF run (NOT converged|converged in +\d+ steps)", text),
+        "scf": re.findall(r"(?:SCF|TDDFPT) run (?:did )?(NOT converge|converged in +\d+ (?:steps|iteration))", text),
         "energy": [float(e) / int(atoms.group(1)) for e in energies] if atoms else [],
         "band energy": numbers(re.findall(r"^ .*(?:maximum|minimum|gap|HOMO|LUMO) \(eV\): +(\S+)$", text, flags=re.M)),
+        "excitation energy": numbers(re.findall(r"^ TDDFPT\| +\d+ +(\d+\.\d+) +\S+ +\S+ +\S+ +\S+$", text, flags=re.M)),
         "force": numbers(re.findall(r"^ FORCES\| +\d+ +(\S+ +\S+ +\S+)", text, flags=re.M)),
         "stress": numbers(tensors),
         "cell": numbers(re.findall(r"^ CELL\| Vector [abc] \[angstrom\]:(.*?)\|", text, flags=re.M)),
@@ -112,7 +114,7 @@ def judge(test, old, new, old_runs, new_runs):
                 fail.append(f"{key} differs by {deviation:.1e}")
     for run in new_runs:
         if run["scf"] != old["scf"]:
-            lost = run["scf"].count("NOT converged") > old["scf"].count("NOT converged")
+            lost = run["scf"].count("NOT converge") > old["scf"].count("NOT converge")
             (fail if lost else warn).append(f"SCF: {', '.join(old['scf'])} -> {', '.join(run['scf'])}")
             break
     if old["algorithm"] != new["algorithm"]:
