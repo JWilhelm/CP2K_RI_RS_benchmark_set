@@ -33,6 +33,29 @@ Only the tests that are relevant for a pull request can be run by adding their n
   raise the time limit with `TIME_LIMIT` (seconds per calculation, default 1200).
 * One run of each version is enough; repeat only the tests that `compare.py` reports.
 
+## Large tests (large computation time)
+
+**These tests are not part of the 87 tests and do not have to be run for every pull request.** Their names start with `LARGE_`, and they are listed in `tests_large_computation_time.txt`.
+Run them if a pull request changes the RI-RS code for calculations without k-points or its parallelization: slow communication between the MPI ranks shows only for large molecules on several nodes.
+
+Run them inside a job with four exclusive nodes, with four times as many MPI ranks as on one node (here for nodes with 128 cores):
+
+    export LAYOUT="64 8"
+    ./run_benchmark.sh /path/to/master/cp2k.psmp master_large $(cat tests_large_computation_time.txt)
+    ./run_benchmark.sh /path/to/pull_request/cp2k.psmp pull_request_large $(cat tests_large_computation_time.txt)
+    ./compare.py results/master_large results/pull_request_large
+
+On one node use the normal `LAYOUT`, other names for the runs and `TIME_LIMIT=3600`.
+
+| Large test | Basis set | Atoms | Time on 1 node (s) | Time on 4 nodes (s) |
+|---|---|---:|---:|---:|
+| LARGE_PBE0_Si110H90_TZVP | TZVP-MOLOPT-PBE0-GTH | 200 | 274 | 179 |
+| LARGE_PBE0_Si244H144_TZVP | TZVP-MOLOPT-PBE0-GTH | 388 | 1672 | 781 |
+
+Both are silicon nanocrystals; they do six SCF steps and do not converge. The times were measured with the CP2K master of 30 December 2026 and pull request https://github.com/cp2k/cp2k/pull/7486,
+16 MPI ranks × 8 OpenMP threads per node (AMD EPYC 7763, 128 cores). On several nodes, `run_benchmark.sh` measures the memory of the first node only.
+Compare only runs with the same number of nodes: the total energy of one CP2K version differed by about 4e-6 hartree per atom between one and four nodes.
+
 ## Quick tests for daily use
 
 `tests_quick.txt` lists 10 of these tests for frequent checks while you are changing the code. They take about 31 minutes per CP2K version on 16 cores and
